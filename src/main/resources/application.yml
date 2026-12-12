@@ -37,6 +37,14 @@ logging:
     console: "%d{yyyy-MM-dd HH:mm:ss} [%X{requestId}] %-5level %logger{36} - %msg%n"
 
 app:
+  hero-beta-review:
+    admin-url: "https://ru.gameops-platform.dev/admin/heroes"
+    retry:
+      enabled: true
+      cron: "0 */5 * * * *"
+      batch-size: 20
+      max-attempts: 5
+      delay-minutes: 15
   hero-bug-report:
     retry:
       enabled: true
@@ -48,6 +56,7 @@ app:
     topics:
       notification-events: notification-events
       hero-bug-report-created: hero-bug-report-created
+      hero-beta-review-required: hero-beta-review-required
   mail:
     from: ${KC_SMTP_FROM:noreply@example.com}
     from-display-name: ${KC_SMTP_FROM_DISPLAY_NAME:Game Platform}

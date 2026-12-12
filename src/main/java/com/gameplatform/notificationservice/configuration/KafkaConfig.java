@@ -3,6 +3,7 @@ package com.gameplatform.notificationservice.configuration;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
+import com.gameplatform.notificationservice.domain.event.HeroBetaReviewRequiredEvent;
 import com.gameplatform.notificationservice.domain.event.HeroBugReportCreatedEvent;
 import com.gameplatform.notificationservice.domain.event.JointPurchaseParticipantsEmailRequestedEvent;
 import org.apache.kafka.clients.consumer.ConsumerConfig;
@@ -12,9 +13,12 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.kafka.config.ConcurrentKafkaListenerContainerFactory;
 import org.springframework.kafka.listener.ContainerProperties;
+import org.springframework.kafka.listener.DefaultErrorHandler;
 import org.springframework.kafka.core.ConsumerFactory;
 import org.springframework.kafka.core.DefaultKafkaConsumerFactory;
+import org.springframework.kafka.support.serializer.ErrorHandlingDeserializer;
 import org.springframework.kafka.support.serializer.JsonDeserializer;
+import org.springframework.util.backoff.FixedBackOff;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -65,6 +69,24 @@ public class KafkaConfig {
                 new StringDeserializer(),
                 valueDeserializer
         );
+    }
+
+    @Bean
+    public ConcurrentKafkaListenerContainerFactory<String, HeroBetaReviewRequiredEvent>
+    heroBetaReviewRequiredKafkaListenerContainerFactory(KafkaProperties properties) {
+        JsonDeserializer<HeroBetaReviewRequiredEvent> json = new JsonDeserializer<>(
+                HeroBetaReviewRequiredEvent.class, kafkaObjectMapper(), false
+        );
+        var factory = new ConcurrentKafkaListenerContainerFactory<String, HeroBetaReviewRequiredEvent>();
+        factory.setConsumerFactory(new DefaultKafkaConsumerFactory<>(
+                properties.buildConsumerProperties(), new StringDeserializer(), new ErrorHandlingDeserializer<>(json)
+        ));
+        factory.getContainerProperties().setAckMode(ContainerProperties.AckMode.MANUAL_IMMEDIATE);
+        // Keep retrying a failed inbox write. Invalid JSON is non-retryable by default.
+        DefaultErrorHandler errors = new DefaultErrorHandler(new FixedBackOff(5000L, FixedBackOff.UNLIMITED_ATTEMPTS));
+        errors.setCommitRecovered(true);
+        factory.setCommonErrorHandler(errors);
+        return factory;
     }
 
     @Bean(name = "jointPurchaseParticipantsEmailRequestedKafkaListenerContainerFactory")
