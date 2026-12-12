@@ -36,6 +36,14 @@ management:
       show-details: always
 
 app:
+  hero-beta-review:
+    admin-url: "${APP_HERO_BETA_REVIEW_ADMIN_URL:https://ru.gameops-platform.dev/admin/heroes}"
+    retry:
+      enabled: ${APP_HERO_BETA_REVIEW_RETRY_ENABLED:true}
+      cron: "${APP_HERO_BETA_REVIEW_RETRY_CRON:0 */5 * * * *}"
+      batch-size: ${APP_HERO_BETA_REVIEW_RETRY_BATCH_SIZE:20}
+      max-attempts: ${APP_HERO_BETA_REVIEW_RETRY_MAX_ATTEMPTS:5}
+      delay-minutes: ${APP_HERO_BETA_REVIEW_RETRY_DELAY_MINUTES:15}
   hero-bug-report:
     retry:
       enabled: ${APP_HERO_BUG_REPORT_RETRY_ENABLED:true}
@@ -47,5 +55,6 @@ app:
     topics:
       notification-events: ${APP_KAFKA_TOPIC_NOTIFICATION_EVENTS:notification-events}
       hero-bug-report-created: ${APP_KAFKA_TOPIC_HERO_BUG_REPORT_CREATED:hero-bug-report-created}
+      hero-beta-review-required: ${APP_KAFKA_TOPIC_HERO_BETA_REVIEW_REQUIRED:hero-beta-review-required}
   mail:
     admin-recipient: ${KC_SMTP_ADMIN_RECIPIENT:admin@example.com}
